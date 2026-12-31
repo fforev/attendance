@@ -9,6 +9,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/server"
 )
 
@@ -19,7 +20,12 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 	}
 	pool.Close()
 
-	handler := server.New(pool, slog.New(slog.DiscardHandler), scs.New()).Routes()
+	handler := server.New(
+		pool,
+		slog.New(slog.DiscardHandler),
+		scs.New(),
+		&auth.Handler{},
+	).Routes()
 
 	tests := []struct {
 		path       string

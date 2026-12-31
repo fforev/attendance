@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/alexedwards/scs/pgxstore"
+	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/config"
 	"github.com/fforev/attendance/backend/internal/database"
 	"github.com/fforev/attendance/backend/internal/server"
@@ -52,7 +53,26 @@ func run() error {
 
 	sessions := newSessionManager(store, cfg.CookieSecure)
 
-	app := server.New(pool, logger, sessions)
+	oidcCtx, oidcCancel := context.WithTimeout(
+		context.Background(),
+		10*time.Second,
+	)
+
+	oidcClient, err := auth.NewOIDC(oidcCtx, auth.OIDCConfig{
+		Issuer:       cfg.OIDCIssuer,
+		ClientID:     cfg.OIDCClientID,
+		ClientSecret: cfg.OIDCClientSecret,
+		RedirectURL:  cfg.AppURL + "/auth/callback",
+	})
+	oidcCancel()
+
+	if err != nil {
+		return fmt.Errorf("initialize OIDC client: %w", err)
+	}
+
+	authHandler := auth.NewHandler(oidcClient, sessions)
+
+	app := server.New(pool, logger, sessions, authHandler)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

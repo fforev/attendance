@@ -12,5 +12,11 @@ func (s *Server) Routes() http.Handler {
 	r.Get("/health", s.health)
 	r.Get("/ready", s.ready)
 
+	r.Group(func(r chi.Router) {
+		r.Use(s.sessions.LoadAndSave)
+
+		r.Get("/auth/login", s.auth.Login)
+	})
+
 	return r
 }
