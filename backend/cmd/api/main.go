@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -34,9 +37,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	logger.Info("starting server", "addr", srv.Addr)
-
-	if err := srv.ListenAndServe(); err != nil {
+	if err := serve(srv, logger); err != nil {
 		logger.Error("server failed", "error", err)
 		os.Exit(1)
 	}
@@ -57,4 +58,43 @@ func newLogger(level slog.Level, format string) *slog.Logger {
 	}
 
 	return slog.New(slog.NewTextHandler(os.Stdout, opts))
+}
+
+func serve(srv *http.Server, logger *slog.Logger) error {
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
+
+	serverErr := make(chan error, 1)
+
+	go func() {
+		logger.Info("starting server", "addr", srv.Addr)
+		serverErr <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErr:
+		return err
+
+	case <-ctx.Done():
+		stop()
+		logger.Info("shutting down server")
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(
+		context.Background(),
+		10*time.Second,
+	)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return err
+	}
+
+	logger.Info("server stopped")
+
+	return nil
 }
