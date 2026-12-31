@@ -47,6 +47,7 @@ keycloak-db-setup: db-up
 
 infra-up: keycloak-db-setup
 	docker compose up -d --wait keycloak
+	docker compose exec -T keycloak bash < scripts/seed-keycloak.sh
 
 infra-down:
 	docker compose stop keycloak postgres
