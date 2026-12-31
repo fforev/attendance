@@ -8,10 +8,12 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 
 **Outcome** — The API runs locally and reports database readiness.
 
-- [ ] Initialize the Go module, configuration, and structured logging.
-- [ ] Set up Docker Compose, PostgreSQL, Goose, and sqlc.
-- [ ] Wire Chi and OpenAPI code generation.
-- [ ] Implement health checks and graceful shutdown.
+- [x] Initialize the Go module, configuration, and structured logging.
+- [x] Set up Docker Compose, PostgreSQL, and Goose.
+- [x] Set up Chi and HTTP routing.
+- [x] Implement health checks and graceful shutdown.
+- [ ] Set up development tooling and linting.
+- [ ] Document local development setup.
 
 ### M2 — Initial deployment
 
@@ -30,6 +32,8 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 - [ ] Set up server-side sessions and CSRF protection.
 - [ ] Link a test identity to an employee profile for M4.
 - [ ] Implement the protected current employee endpoint.
+- [ ] Set up sqlc and generate database queries.
+- [ ] Set up OpenAPI and oapi-codegen.
 
 ### M4 — Personal attendance
 
