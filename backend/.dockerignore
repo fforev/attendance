@@ -1,0 +1,10 @@
+bin/
+coverage.out
+*.test
+
+.env
+.env.*
+
+.golangci.yml
+golangci-lint.mod
+golangci-lint.sum
