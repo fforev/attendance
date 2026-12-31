@@ -6,6 +6,7 @@
 .PHONY: infra-up infra-down
 .PHONY: migrate-up migrate-down migrate-status
 .PHONY: sqlc
+.PHONY: seed dev-up
 
 setup:
 	git config --local core.hooksPath .githooks
@@ -65,3 +66,15 @@ migrate-status:
 
 sqlc:
 	cd backend && go tool -modfile=sqlc.mod sqlc generate
+
+seed:
+	@sub=$$(docker compose exec -T keycloak bash -s -- --print-id \
+		< scripts/seed-keycloak.sh) && \
+	docker compose exec -T -e KEYCLOAK_SUB="$$sub" postgres sh -c \
+		'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' \
+		< scripts/seed-employees.sql
+
+dev-up:
+	$(MAKE) infra-up
+	$(MAKE) migrate-up
+	$(MAKE) seed

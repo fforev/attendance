@@ -16,6 +16,16 @@ user_id=$(kcadm get users -r attendance \
   -q exact=true \
   --fields id --format csv --noquotes)
 
+if [[ "${1:-}" == "--print-id" ]]; then
+  if [[ -z "$user_id" ]]; then
+    echo "Test user not found" >&2
+    exit 1
+  fi
+
+  echo "$user_id"
+  exit 0
+fi
+
 if [[ -n "$user_id" ]]; then
   echo "Test user already exists"
   exit 0
