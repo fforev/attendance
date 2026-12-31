@@ -4,6 +4,7 @@
 .PHONY: db-up db-down db-shell db-version
 .PHONY: keycloak-db-setup
 .PHONY: infra-up infra-down
+.PHONY: migrate-up migrate-down migrate-status
 
 setup:
 	git config --local core.hooksPath .githooks
@@ -51,3 +52,12 @@ infra-up: keycloak-db-setup
 
 infra-down:
 	docker compose stop keycloak postgres
+
+migrate-up:
+	cd backend && go tool goose up
+
+migrate-down:
+	cd backend && go tool goose down
+
+migrate-status:
+	cd backend && go tool goose status
