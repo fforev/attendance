@@ -40,4 +40,8 @@ Skip redundant checks of generated code and trivial mappings. Add regression tes
 
 ## Deployment
 
-Docker Compose runs the app on one VPS. Caddy terminates HTTPS, serves React, and proxies `/api` and `/auth` to Go on the same origin. Keycloak uses a separate subdomain. The app and Keycloak use separate databases on one PostgreSQL instance reachable only on the internal Docker network. GitHub Actions runs CI and deployment workflows.
+Local development runs Go on the host and PostgreSQL through the root `compose.yml`.
+
+For production, GitHub Actions will test the backend and publish versioned images to GitHub Container Registry. A single VPS will pull the selected image using `deploy/compose.prod.yml`. The first deployment will be manual. See [ADR 009](decisions/009-container-based-deployment.md) for the trade-offs.
+
+Caddy will terminate HTTPS and proxy `/api` and `/auth` to Go. It will serve React on the same origin and expose Keycloak on a separate subdomain. The app and Keycloak will use separate databases on one PostgreSQL instance accessible only over the internal Docker network.
