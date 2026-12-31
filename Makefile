@@ -2,6 +2,8 @@
 
 .PHONY: setup run fmt vet lint test check
 .PHONY: db-up db-down db-shell db-version
+.PHONY: keycloak-db-setup
+.PHONY: infra-up infra-down
 
 setup:
 	git config --local core.hooksPath .githooks
@@ -37,3 +39,14 @@ db-shell:
 
 db-version:
 	cd backend && go tool goose version
+
+keycloak-db-setup: db-up
+	docker compose exec -T postgres sh -c \
+		'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' \
+		< deploy/postgres/002-keycloak.sql
+
+infra-up: keycloak-db-setup
+	docker compose up -d --wait keycloak
+
+infra-down:
+	docker compose stop keycloak postgres
