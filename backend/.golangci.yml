@@ -5,4 +5,9 @@ linters:
 
 formatters:
   enable:
-    - gofmt
+    - gofumpt
+    - golines
+  settings:
+    golines:
+      max-len: 120
+      reformat-tags: false
