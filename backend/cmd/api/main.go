@@ -10,10 +10,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-
 	"github.com/fforev/attendance/backend/internal/config"
 	"github.com/fforev/attendance/backend/internal/database"
+	"github.com/fforev/attendance/backend/internal/server"
 )
 
 func main() {
@@ -47,13 +46,11 @@ func run() error {
 
 	logger.Info("connected to database")
 
-	r := chi.NewRouter()
-
-	r.Get("/health", healthHandler)
+	app := server.New(pool, logger)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           r,
+		Handler:           app.Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -65,11 +62,6 @@ func run() error {
 	}
 
 	return nil
-}
-
-func healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
 }
 
 func newLogger(level slog.Level, format string) *slog.Logger {
