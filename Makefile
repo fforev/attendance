@@ -7,6 +7,7 @@
 .PHONY: migrate-up migrate-down migrate-status
 .PHONY: sqlc
 .PHONY: seed dev-up
+.PHONY: openapi
 
 setup:
 	git config --local core.hooksPath .githooks
@@ -78,3 +79,8 @@ dev-up:
 	$(MAKE) infra-up
 	$(MAKE) migrate-up
 	$(MAKE) seed
+
+openapi:
+	cd backend && go tool -modfile=oapi-codegen.mod oapi-codegen \
+		-config internal/api/oapi-codegen.yaml \
+		../api/openapi.yaml
