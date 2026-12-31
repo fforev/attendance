@@ -1,0 +1,36 @@
+.DEFAULT_GOAL := check
+
+.PHONY: setup run fmt vet test check
+.PHONY: db-up db-down db-shell db-version
+
+setup:
+	git config --local core.hooksPath .githooks
+	test -f .env || cp .env.example .env
+	mkdir -p backend/sql/migrations
+	cd backend && go mod download
+
+run:
+	cd backend && go run ./cmd/api
+
+fmt:
+	cd backend && go fmt ./...
+
+vet:
+	cd backend && go vet ./...
+
+test:
+	cd backend && go test ./...
+
+check: vet test
+
+db-up:
+	docker compose up -d --wait postgres
+
+db-down:
+	docker compose stop postgres
+
+db-shell:
+	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+db-version:
+	cd backend && go tool goose version
