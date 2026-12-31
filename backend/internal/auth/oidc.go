@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -16,16 +17,18 @@ var ErrInvalidIdentity = errors.New("invalid identity")
 const exchangeTimeout = 5 * time.Second
 
 type OIDCConfig struct {
-	Issuer       string
-	ClientID     string
-	ClientSecret string
-	RedirectURL  string
+	Issuer                string
+	ClientID              string
+	ClientSecret          string
+	RedirectURL           string
+	PostLogoutRedirectURL string
 }
 
 type OIDC struct {
-	oauth     oauth2.Config
-	verifier  *oidc.IDTokenVerifier
-	logoutURL string
+	oauth                 oauth2.Config
+	verifier              *oidc.IDTokenVerifier
+	logoutURL             string
+	postLogoutRedirectURL string
 }
 
 type Identity struct {
@@ -64,7 +67,8 @@ func NewOIDC(ctx context.Context, cfg OIDCConfig) (*OIDC, error) {
 			oidc.ClientContext(ctx, &http.Client{Timeout: exchangeTimeout}),
 			&oidc.Config{ClientID: cfg.ClientID},
 		),
-		logoutURL: metadata.EndSessionEndpoint,
+		logoutURL:             metadata.EndSessionEndpoint,
+		postLogoutRedirectURL: cfg.PostLogoutRedirectURL,
 	}, nil
 }
 
@@ -109,4 +113,18 @@ func (o *OIDC) Exchange(
 		Subject: idToken.Subject,
 		IDToken: rawIDToken,
 	}, nil
+}
+
+func (o *OIDC) LogoutURL(idToken string) (string, error) {
+	u, err := url.Parse(o.logoutURL)
+	if err != nil {
+		return "", fmt.Errorf("parse logout URL: %w", err)
+	}
+
+	q := u.Query()
+	q.Set("id_token_hint", idToken)
+	q.Set("post_logout_redirect_uri", o.postLogoutRedirectURL)
+	u.RawQuery = q.Encode()
+
+	return u.String(), nil
 }

@@ -60,10 +60,11 @@ func run() error {
 	)
 
 	oidcClient, err := auth.NewOIDC(oidcCtx, auth.OIDCConfig{
-		Issuer:       cfg.OIDCIssuer,
-		ClientID:     cfg.OIDCClientID,
-		ClientSecret: cfg.OIDCClientSecret,
-		RedirectURL:  cfg.AppURL + "/auth/callback",
+		Issuer:                cfg.OIDCIssuer,
+		ClientID:              cfg.OIDCClientID,
+		ClientSecret:          cfg.OIDCClientSecret,
+		RedirectURL:           cfg.AppURL + "/auth/callback",
+		PostLogoutRedirectURL: cfg.AppURL + "/",
 	})
 	oidcCancel()
 
