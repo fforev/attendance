@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/fforev/attendance/backend/internal/config"
+	"github.com/fforev/attendance/backend/internal/database"
 )
 
 func main() {
@@ -30,6 +31,21 @@ func run() error {
 
 	logger := newLogger(cfg.LogLevel, cfg.LogFormat)
 	slog.SetDefault(logger)
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Second,
+	)
+
+	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	cancel()
+
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	defer pool.Close()
+
+	logger.Info("connected to database")
 
 	r := chi.NewRouter()
 
