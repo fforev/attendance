@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -25,8 +26,12 @@ func main() {
 	r.Get("/health", healthHandler)
 
 	srv := &http.Server{
-		Addr:    cfg.HTTPAddr,
-		Handler: r,
+		Addr:              cfg.HTTPAddr,
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	logger.Info("starting server", "addr", srv.Addr)
