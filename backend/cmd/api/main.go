@@ -2,7 +2,9 @@ package main
 
 import (
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"github.com/go-chi/chi/v5"
 
@@ -15,6 +17,9 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
+	logger := newLogger(cfg.LogLevel, cfg.LogFormat)
+	slog.SetDefault(logger)
+
 	r := chi.NewRouter()
 
 	r.Get("/health", healthHandler)
@@ -24,14 +29,27 @@ func main() {
 		Handler: r,
 	}
 
-	log.Printf("starting server on %s", srv.Addr)
+	logger.Info("starting server", "addr", srv.Addr)
 
 	if err := srv.ListenAndServe(); err != nil {
-		log.Fatal(err)
+		logger.Error("server failed", "error", err)
+		os.Exit(1)
 	}
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("OK"))
+}
+
+func newLogger(level slog.Level, format string) *slog.Logger {
+	opts := &slog.HandlerOptions{
+		Level: level,
+	}
+
+	if format == "json" {
+		return slog.New(slog.NewJSONHandler(os.Stdout, opts))
+	}
+
+	return slog.New(slog.NewTextHandler(os.Stdout, opts))
 }

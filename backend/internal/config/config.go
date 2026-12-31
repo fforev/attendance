@@ -1,11 +1,27 @@
 package config
 
-import "github.com/caarlos0/env/v11"
+import (
+	"fmt"
+	"log/slog"
+
+	"github.com/caarlos0/env/v11"
+)
 
 type Config struct {
-	HTTPAddr string `env:"HTTP_ADDR,notEmpty" envDefault:":8080"`
+	HTTPAddr  string     `env:"HTTP_ADDR,notEmpty" envDefault:":8080"`
+	LogLevel  slog.Level `env:"LOG_LEVEL" envDefault:"INFO"`
+	LogFormat string     `env:"LOG_FORMAT" envDefault:"text"`
 }
 
 func Load() (Config, error) {
-	return env.ParseAs[Config]()
+	cfg, err := env.ParseAs[Config]()
+	if err != nil {
+		return Config{}, err
+	}
+
+	if cfg.LogFormat != "text" && cfg.LogFormat != "json" {
+		return Config{}, fmt.Errorf("invalid LOG_FORMAT: %q", cfg.LogFormat)
+	}
+
+	return cfg, nil
 }
