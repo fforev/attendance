@@ -5,6 +5,7 @@
 .PHONY: keycloak-db-setup
 .PHONY: infra-up infra-down
 .PHONY: migrate-up migrate-down migrate-status
+.PHONY: sqlc
 
 setup:
 	git config --local core.hooksPath .githooks
@@ -61,3 +62,6 @@ migrate-down:
 
 migrate-status:
 	cd backend && go tool goose status
+
+sqlc:
+	cd backend && go tool -modfile=sqlc.mod sqlc generate
