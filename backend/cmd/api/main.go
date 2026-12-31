@@ -14,6 +14,7 @@ import (
 	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/config"
 	"github.com/fforev/attendance/backend/internal/database"
+	"github.com/fforev/attendance/backend/internal/database/db"
 	"github.com/fforev/attendance/backend/internal/server"
 )
 
@@ -70,7 +71,9 @@ func run() error {
 		return fmt.Errorf("initialize OIDC client: %w", err)
 	}
 
-	authHandler := auth.NewHandler(oidcClient, sessions)
+	queries := db.New(pool)
+	authService := auth.NewService(queries)
+	authHandler := auth.NewHandler(oidcClient, sessions, authService)
 
 	app := server.New(pool, logger, sessions, authHandler)
 

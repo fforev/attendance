@@ -16,6 +16,7 @@ func (s *Server) Routes() http.Handler {
 		r.Use(s.sessions.LoadAndSave)
 
 		r.Get("/auth/login", s.auth.Login)
+		r.Get("/auth/callback", s.auth.Callback)
 	})
 
 	return r
