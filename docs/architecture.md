@@ -27,6 +27,15 @@ For read-only projections such as monthly summaries, reuse sqlc results when the
 - Keycloak owns credentials. The application stores employee profiles, roles, and team relationships. Services check role, ownership, and team scope for each protected operation.
 - Creating an employee provisions a Keycloak account through the Admin API and saves a local profile. These writes cannot share a transaction. Handle partial failures explicitly. Deactivation must revoke application sessions and block sign-in.
 
+## Error handling
+
+- Use sentinel errors when callers need to distinguish expected failures.
+- Wrap unexpected errors with context using `fmt.Errorf` and `%w`.
+- Use `errors.Is` or `errors.As` to inspect errors.
+- Map errors to HTTP responses at the HTTP boundary.
+- Log unexpected errors once at the boundary.
+- Never expose internal error details to clients.
+
 ## Testing
 
 Start with the failure a test would catch. Prioritize incorrect hours, unauthorized access, and inconsistent records.
