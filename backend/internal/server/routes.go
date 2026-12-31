@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 
+	"github.com/fforev/attendance/backend/internal/api"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -17,6 +18,20 @@ func (s *Server) Routes() http.Handler {
 
 		r.Get("/auth/login", s.auth.Login)
 		r.Get("/auth/callback", s.auth.Callback)
+
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireAuth)
+
+			handler := api.NewStrictHandlerWithOptions(
+				&api.Handlers{},
+				nil,
+				api.StrictHTTPServerOptions{
+					ResponseErrorHandlerFunc: s.handleResponseError,
+				},
+			)
+
+			api.HandlerFromMux(handler, r)
+		})
 	})
 
 	return r

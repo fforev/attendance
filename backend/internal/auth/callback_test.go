@@ -10,6 +10,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
 
 	"github.com/fforev/attendance/backend/internal/database/db"
@@ -64,13 +65,14 @@ func TestCallback(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			employee := db.Employee{ID: uuid.New(), IsActive: tt.active}
-			service := &Service{lookupEmployee: func(_ context.Context, sub string) (db.Employee, error) {
-				if sub != "staff" {
-					t.Fatalf("unexpected subject %q", sub)
-				}
-				return employee, nil
-			}}
+			employee := db.Employee{
+				ID:          uuid.New(),
+				KeycloakSub: "staff",
+				IsActive:    tt.active,
+			}
+
+			service := NewService(fakeEmployeeQueries{employee: employee})
+
 			handler := NewHandler(client, sm, service)
 			req := httptest.NewRequest("GET", "/auth/callback?state="+tt.state+"&code="+tt.code, nil)
 			req.AddCookie(&http.Cookie{Name: sm.Cookie.Name, Value: old})
@@ -115,4 +117,24 @@ type testKeys struct{}
 
 func (testKeys) VerifySignature(context.Context, string) ([]byte, error) {
 	return []byte(`{"iss":"test","aud":"app","sub":"staff","nonce":"nonce","exp":4102444800}`), nil
+}
+
+type fakeEmployeeQueries struct {
+	employee db.Employee
+}
+
+func (f fakeEmployeeQueries) GetEmployeeByID(_ context.Context, id uuid.UUID) (db.Employee, error) {
+	if f.employee.ID != id {
+		return db.Employee{}, pgx.ErrNoRows
+	}
+
+	return f.employee, nil
+}
+
+func (f fakeEmployeeQueries) GetEmployeeByKeycloakSub(_ context.Context, sub string) (db.Employee, error) {
+	if f.employee.KeycloakSub != sub {
+		return db.Employee{}, pgx.ErrNoRows
+	}
+
+	return f.employee, nil
 }

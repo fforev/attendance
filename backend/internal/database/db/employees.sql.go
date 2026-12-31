@@ -7,7 +7,32 @@ package db
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
+
+const getEmployeeByID = `-- name: GetEmployeeByID :one
+SELECT id, keycloak_sub, username, email, full_name, role, is_active, created_at, updated_at
+FROM employees
+WHERE id = $1
+`
+
+func (q *Queries) GetEmployeeByID(ctx context.Context, id uuid.UUID) (Employee, error) {
+	row := q.db.QueryRow(ctx, getEmployeeByID, id)
+	var i Employee
+	err := row.Scan(
+		&i.ID,
+		&i.KeycloakSub,
+		&i.Username,
+		&i.Email,
+		&i.FullName,
+		&i.Role,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
 
 const getEmployeeByKeycloakSub = `-- name: GetEmployeeByKeycloakSub :one
 SELECT id, keycloak_sub, username, email, full_name, role, is_active, created_at, updated_at

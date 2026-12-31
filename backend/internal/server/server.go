@@ -9,10 +9,11 @@ import (
 )
 
 type Server struct {
-	pool     *pgxpool.Pool
-	logger   *slog.Logger
-	sessions *scs.SessionManager
-	auth     *auth.Handler
+	pool        *pgxpool.Pool
+	logger      *slog.Logger
+	sessions    *scs.SessionManager
+	auth        *auth.Handler
+	authService *auth.Service
 }
 
 func New(
@@ -20,11 +21,13 @@ func New(
 	logger *slog.Logger,
 	sessions *scs.SessionManager,
 	authHandler *auth.Handler,
+	authService *auth.Service,
 ) *Server {
 	return &Server{
-		pool:     pool,
-		logger:   logger,
-		sessions: sessions,
-		auth:     authHandler,
+		pool:        pool,
+		logger:      logger,
+		sessions:    sessions,
+		auth:        authHandler,
+		authService: authService,
 	}
 }

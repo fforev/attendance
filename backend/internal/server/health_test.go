@@ -25,6 +25,7 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 		slog.New(slog.DiscardHandler),
 		scs.New(),
 		&auth.Handler{},
+		&auth.Service{},
 	).Routes()
 
 	tests := []struct {

@@ -75,7 +75,7 @@ func run() error {
 	authService := auth.NewService(queries)
 	authHandler := auth.NewHandler(oidcClient, sessions, authService)
 
-	app := server.New(pool, logger, sessions, authHandler)
+	app := server.New(pool, logger, sessions, authHandler, authService)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
