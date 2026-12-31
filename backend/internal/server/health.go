@@ -8,7 +8,6 @@ import (
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
 }
 
 func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
@@ -18,10 +17,9 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 	if err := s.pool.Ping(ctx); err != nil {
 		s.logger.Warn("database readiness check failed", "error", err)
 
-		http.Error(w, "Service Unavailable", http.StatusServiceUnavailable)
+		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
 }
