@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -16,9 +16,16 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		slog.Error("application failed", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("load config: %v", err)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	logger := newLogger(cfg.LogLevel, cfg.LogFormat)
@@ -38,9 +45,10 @@ func main() {
 	}
 
 	if err := serve(srv, logger); err != nil {
-		logger.Error("server failed", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("serve HTTP: %w", err)
 	}
+
+	return nil
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
