@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := check
 
-.PHONY: setup run fmt vet test check
+.PHONY: setup run fmt vet lint test check
 .PHONY: db-up db-down db-shell db-version
 
 setup:
@@ -18,10 +18,13 @@ fmt:
 vet:
 	cd backend && go vet ./...
 
+lint:
+	cd backend && go tool -modfile=golangci-lint.mod golangci-lint run ./...
+
 test:
 	cd backend && go test ./...
 
-check: vet test
+check: lint test
 
 db-up:
 	docker compose up -d --wait postgres
