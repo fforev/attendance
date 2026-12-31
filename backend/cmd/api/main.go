@@ -5,15 +5,22 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/fforev/attendance/backend/internal/config"
 )
 
 func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("load config: %v", err)
+	}
+
 	r := chi.NewRouter()
 
 	r.Get("/health", healthHandler)
 
 	srv := &http.Server{
-		Addr:    ":8080",
+		Addr:    cfg.HTTPAddr,
 		Handler: r,
 	}
 
