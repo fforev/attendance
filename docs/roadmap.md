@@ -19,10 +19,11 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 
 **Outcome** — The health endpoint responds over HTTPS on the custom domain.
 
-- [ ] Configure the VPS, firewall, and DNS.
-- [ ] Set up production Docker Compose and Caddy.
-- [ ] Run CI with GitHub Actions.
-- [ ] Deploy the backend and verify HTTPS.
+- [x] Configure the VPS, firewall, and DNS.
+- [x] Set up production Docker Compose and Caddy.
+- [x] Run CI with GitHub Actions.
+- [x] Deploy the backend and verify HTTPS.
+- [x] Document [deployment, updates, and rollback](deployment.md).
 
 ### M3 — Authentication
 

@@ -1,7 +1,8 @@
 # Attendance
 
 Attendance is a web app for tracking working hours within one organization.
-The Go API and PostgreSQL run locally. A React frontend is planned for [M6](docs/roadmap.md#m6--frontend).
+The Go API and PostgreSQL run on a VPS. Caddy serves the API over HTTPS.
+A React frontend is planned for [M6](docs/roadmap.md#m6--frontend).
 
 ## Getting started
 
@@ -42,6 +43,14 @@ curl -i http://localhost:8080/ready
 |---|---|
 | `GET /health` | 200 while the API is running |
 | `GET /ready` | 200 when the API can reach PostgreSQL, otherwise 503 |
+
+## Deployment
+
+GitHub Actions publishes a backend image to GHCR after checks pass on `main`.
+Deployment is manual. See the [deployment guide](docs/deployment.md) for setup,
+updates, and rollback.
+
+Check the live API with `curl -i https://attendance.tixloom.xyz/ready`.
 
 ## Development commands
 
