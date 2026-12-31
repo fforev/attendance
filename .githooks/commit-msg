@@ -1,0 +1,17 @@
+#!/bin/sh
+
+subject=$(head -n 1 "$1")
+
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9_-]+\))?!?: [^[:space:]].*$'
+
+if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+    echo "Invalid commit message."
+    echo ""
+    echo "Expected: <type>(<optional scope>): <description>"
+    echo ""
+    echo "Examples:"
+    echo "  feat(attendance): implement clock-in"
+    echo "  fix(auth): handle expired sessions"
+    echo "  docs: update README"
+    exit 1
+fi
