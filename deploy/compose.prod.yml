@@ -1,7 +1,14 @@
 name: attendance-prod
 
+x-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
+    logging: *default-logging
     image: postgres:17
     restart: unless-stopped
     environment:
@@ -19,8 +26,10 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+    mem_limit: 768m
 
   backend:
+    logging: *default-logging
     image: ghcr.io/fforev/attendance:${IMAGE_TAG:?required}
     restart: unless-stopped
     depends_on:
@@ -30,8 +39,15 @@ services:
       HTTP_ADDR: ":8080"
       LOG_LEVEL: INFO
       LOG_FORMAT: json
+      GOMEMLIMIT: 230MiB
       DATABASE_URL: "postgres://attendance:${DB_APP_PASSWORD:?required}@postgres:5432/attendance?sslmode=disable"
     stop_grace_period: 15s
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
 
 volumes:
   pgdata:
