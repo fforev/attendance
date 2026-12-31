@@ -12,8 +12,8 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 - [x] Set up Docker Compose, PostgreSQL, and Goose.
 - [x] Set up Chi and HTTP routing.
 - [x] Implement health checks and graceful shutdown.
-- [ ] Set up development tooling and linting.
-- [ ] Document local development setup.
+- [x] Set up development tooling and linting.
+- [x] Document local development setup.
 
 ### M2 — Initial deployment
 
