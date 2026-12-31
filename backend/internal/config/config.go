@@ -8,10 +8,11 @@ import (
 )
 
 type Config struct {
-	HTTPAddr    string     `env:"HTTP_ADDR,notEmpty" envDefault:":8080"`
-	LogLevel    slog.Level `env:"LOG_LEVEL" envDefault:"INFO"`
-	LogFormat   string     `env:"LOG_FORMAT" envDefault:"text"`
-	DatabaseURL string     `env:"DATABASE_URL,notEmpty"`
+	HTTPAddr     string     `env:"HTTP_ADDR,notEmpty" envDefault:":8080"`
+	LogLevel     slog.Level `env:"LOG_LEVEL" envDefault:"INFO"`
+	LogFormat    string     `env:"LOG_FORMAT" envDefault:"text"`
+	DatabaseURL  string     `env:"DATABASE_URL,notEmpty"`
+	CookieSecure bool       `env:"COOKIE_SECURE" envDefault:"true"`
 }
 
 func Load() (Config, error) {

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/alexedwards/scs/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fforev/attendance/backend/internal/server"
@@ -18,7 +19,7 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 	}
 	pool.Close()
 
-	handler := server.New(pool, slog.New(slog.DiscardHandler)).Routes()
+	handler := server.New(pool, slog.New(slog.DiscardHandler), scs.New()).Routes()
 
 	tests := []struct {
 		path       string

@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/alexedwards/scs/pgxstore"
 	"github.com/fforev/attendance/backend/internal/config"
 	"github.com/fforev/attendance/backend/internal/database"
 	"github.com/fforev/attendance/backend/internal/server"
@@ -46,7 +47,12 @@ func run() error {
 
 	logger.Info("connected to database")
 
-	app := server.New(pool, logger)
+	store := pgxstore.New(pool)
+	defer store.StopCleanup()
+
+	sessions := newSessionManager(store, cfg.CookieSecure)
+
+	app := server.New(pool, logger, sessions)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

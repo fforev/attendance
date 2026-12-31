@@ -21,3 +21,9 @@ type Employee struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
+
+type Session struct {
+	Token  string
+	Data   []byte
+	Expiry time.Time
+}
