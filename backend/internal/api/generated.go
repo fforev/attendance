@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
@@ -33,6 +34,19 @@ func (e Role) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// AttendanceEntry defines model for AttendanceEntry.
+type AttendanceEntry struct {
+	ClockInAt  time.Time          `json:"clock_in_at"`
+	ClockOutAt *time.Time         `json:"clock_out_at"`
+	EmployeeID openapi_types.UUID `json:"employee_id"`
+	ID         openapi_types.UUID `json:"id"`
+}
+
+// AttendanceStatus defines model for AttendanceStatus.
+type AttendanceStatus struct {
+	CurrentEntry *AttendanceEntry `json:"current_entry"`
 }
 
 // Employee defines model for Employee.
@@ -64,6 +78,15 @@ type ServerInterface interface {
 	// GetMe Get the current employee
 	// (GET /api/v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ClockIn Clock in
+	// (POST /api/v1/me/attendance/clock-in)
+	ClockIn(w http.ResponseWriter, r *http.Request)
+	// ClockOut Clock out
+	// (POST /api/v1/me/attendance/clock-out)
+	ClockOut(w http.ResponseWriter, r *http.Request)
+	// GetAttendanceStatus Get current attendance status
+	// (GET /api/v1/me/attendance/status)
+	GetAttendanceStatus(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -72,6 +95,24 @@ type Unimplemented struct{}
 // GetMe Get the current employee
 // (GET /api/v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClockIn Clock in
+// (POST /api/v1/me/attendance/clock-in)
+func (_ Unimplemented) ClockIn(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClockOut Clock out
+// (POST /api/v1/me/attendance/clock-out)
+func (_ Unimplemented) ClockOut(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAttendanceStatus Get current attendance status
+// (GET /api/v1/me/attendance/status)
+func (_ Unimplemented) GetAttendanceStatus(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -89,6 +130,48 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClockIn operation middleware
+func (siw *ServerInterfaceWrapper) ClockIn(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClockIn(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClockOut operation middleware
+func (siw *ServerInterfaceWrapper) ClockOut(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClockOut(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAttendanceStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetAttendanceStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAttendanceStatus(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -215,6 +298,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/v1/me", wrapper.GetMe)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/me/attendance/clock-in", wrapper.ClockIn)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/me/attendance/clock-out", wrapper.ClockOut)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/me/attendance/status", wrapper.GetAttendanceStatus)
+	})
 
 	return r
 }
@@ -272,11 +364,195 @@ func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	return err
 }
 
+type ClockInRequestObject struct {
+}
+
+type ClockInResponseObject interface {
+	VisitClockInResponse(w http.ResponseWriter) error
+}
+
+type ClockIn201JSONResponse AttendanceEntry
+
+func (response ClockIn201JSONResponse) VisitClockInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockIn401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ClockIn401JSONResponse) VisitClockInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockIn409JSONResponse Error
+
+func (response ClockIn409JSONResponse) VisitClockInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockIn500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ClockIn500JSONResponse) VisitClockInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockOutRequestObject struct {
+}
+
+type ClockOutResponseObject interface {
+	VisitClockOutResponse(w http.ResponseWriter) error
+}
+
+type ClockOut200JSONResponse AttendanceEntry
+
+func (response ClockOut200JSONResponse) VisitClockOutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockOut401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ClockOut401JSONResponse) VisitClockOutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockOut409JSONResponse Error
+
+func (response ClockOut409JSONResponse) VisitClockOutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClockOut500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ClockOut500JSONResponse) VisitClockOutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAttendanceStatusRequestObject struct {
+}
+
+type GetAttendanceStatusResponseObject interface {
+	VisitGetAttendanceStatusResponse(w http.ResponseWriter) error
+}
+
+type GetAttendanceStatus200JSONResponse AttendanceStatus
+
+func (response GetAttendanceStatus200JSONResponse) VisitGetAttendanceStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAttendanceStatus401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetAttendanceStatus401JSONResponse) VisitGetAttendanceStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAttendanceStatus500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAttendanceStatus500JSONResponse) VisitGetAttendanceStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetMe Get the current employee
 	// (GET /api/v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ClockIn Clock in
+	// (POST /api/v1/me/attendance/clock-in)
+	ClockIn(ctx context.Context, request ClockInRequestObject) (ClockInResponseObject, error)
+	// ClockOut Clock out
+	// (POST /api/v1/me/attendance/clock-out)
+	ClockOut(ctx context.Context, request ClockOutRequestObject) (ClockOutResponseObject, error)
+	// GetAttendanceStatus Get current attendance status
+	// (GET /api/v1/me/attendance/status)
+	GetAttendanceStatus(ctx context.Context, request GetAttendanceStatusRequestObject) (GetAttendanceStatusResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -338,6 +614,78 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClockIn operation middleware
+func (sh *strictHandler) ClockIn(w http.ResponseWriter, r *http.Request) {
+	var request ClockInRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClockIn(ctx, request.(ClockInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClockIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClockInResponseObject); ok {
+		if err := validResponse.VisitClockInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClockOut operation middleware
+func (sh *strictHandler) ClockOut(w http.ResponseWriter, r *http.Request) {
+	var request ClockOutRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClockOut(ctx, request.(ClockOutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClockOut")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClockOutResponseObject); ok {
+		if err := validResponse.VisitClockOutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAttendanceStatus operation middleware
+func (sh *strictHandler) GetAttendanceStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetAttendanceStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAttendanceStatus(ctx, request.(GetAttendanceStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAttendanceStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAttendanceStatusResponseObject); ok {
+		if err := validResponse.VisitGetAttendanceStatusResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

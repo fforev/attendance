@@ -4,12 +4,19 @@ info:
   title: Attendance API
   version: 0.1.0
 
+tags:
+  - name: Profile
+    description: Current employee profile
+  - name: Attendance
+    description: Personal attendance tracking
+
 security:
   - sessionAuth: []
 
 paths:
   /api/v1/me:
     get:
+      tags: [Profile]
       operationId: getMe
       summary: Get the current employee
       responses:
@@ -19,6 +26,69 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Employee"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/me/attendance/clock-in:
+    post:
+      tags: [Attendance]
+      operationId: clockIn
+      summary: Clock in
+      responses:
+        "201":
+          description: Attendance entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceEntry"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          description: Already clocked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/me/attendance/clock-out:
+    post:
+      tags: [Attendance]
+      operationId: clockOut
+      summary: Clock out
+      responses:
+        "200":
+          description: Attendance entry completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceEntry"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          description: Not clocked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/me/attendance/status:
+    get:
+      tags: [Attendance]
+      operationId: getAttendanceStatus
+      summary: Get current attendance status
+      responses:
+        "200":
+          description: Current attendance status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceStatus"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "500":
@@ -53,6 +123,41 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/Role"
+
+    AttendanceEntry:
+      type: object
+      required:
+        - id
+        - employee_id
+        - clock_in_at
+        - clock_out_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        clock_in_at:
+          type: string
+          format: date-time
+        clock_out_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    AttendanceStatus:
+      type: object
+      required:
+        - current_entry
+      properties:
+        current_entry:
+          x-go-type: "*AttendanceEntry"
+          oneOf:
+            - $ref: "#/components/schemas/AttendanceEntry"
+            - type: object
+              nullable: true
+              enum: [null]
 
     Role:
       type: string

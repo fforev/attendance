@@ -2,20 +2,17 @@ package api
 
 import (
 	"context"
-	"errors"
 
 	"github.com/oapi-codegen/runtime/types"
-
-	"github.com/fforev/attendance/backend/internal/auth"
 )
 
 func (h *Handlers) GetMe(
 	ctx context.Context,
 	_ GetMeRequestObject,
 ) (GetMeResponseObject, error) {
-	e, ok := auth.EmployeeFromContext(ctx)
-	if !ok {
-		return nil, errors.New("missing employee in request context")
+	e, err := currentEmployee(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	return GetMe200JSONResponse{

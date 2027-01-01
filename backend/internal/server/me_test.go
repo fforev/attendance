@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/fforev/attendance/backend/internal/api"
 	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/database/db"
 	"github.com/fforev/attendance/backend/internal/server"
@@ -60,6 +61,7 @@ func TestMeSessionLifecycle(t *testing.T) {
 		sm,
 		auth.NewHandler(nil, sm, service),
 		service,
+		api.NewHandlers(nil),
 	).Routes("")
 
 	getMe := func(token string, wantStatus int) *httptest.ResponseRecorder {

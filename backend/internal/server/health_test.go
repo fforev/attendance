@@ -9,6 +9,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/fforev/attendance/backend/internal/api"
 	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/server"
 )
@@ -26,6 +27,7 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 		scs.New(),
 		&auth.Handler{},
 		&auth.Service{},
+		api.NewHandlers(nil),
 	).Routes("")
 
 	tests := []struct {

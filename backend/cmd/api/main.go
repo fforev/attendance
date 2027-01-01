@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/alexedwards/scs/pgxstore"
+	"github.com/fforev/attendance/backend/internal/api"
+	"github.com/fforev/attendance/backend/internal/attendance"
 	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/config"
 	"github.com/fforev/attendance/backend/internal/database"
@@ -73,10 +75,14 @@ func run() error {
 	}
 
 	queries := db.New(pool)
-	authService := auth.NewService(queries)
-	authHandler := auth.NewHandler(oidcClient, sessions, authService)
 
-	app := server.New(pool, logger, sessions, authHandler, authService)
+	authService := auth.NewService(queries)
+	attendanceService := attendance.NewService(queries)
+
+	authHandler := auth.NewHandler(oidcClient, sessions, authService)
+	apiHandlers := api.NewHandlers(attendanceService)
+
+	app := server.New(pool, logger, sessions, authHandler, authService, apiHandlers)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

@@ -9,6 +9,7 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 
+	"github.com/fforev/attendance/backend/internal/api"
 	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/fforev/attendance/backend/internal/server"
 )
@@ -50,6 +51,7 @@ func TestLogout(t *testing.T) {
 				sm,
 				auth.NewHandler(client, sm, nil),
 				nil,
+				api.NewHandlers(nil),
 			).Routes("")
 
 			req := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)

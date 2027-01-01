@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/fforev/attendance/backend/internal/api"
 	"github.com/fforev/attendance/backend/internal/auth"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -14,6 +15,7 @@ type Server struct {
 	sessions    *scs.SessionManager
 	auth        *auth.Handler
 	authService *auth.Service
+	apiHandlers *api.Handlers
 }
 
 func New(
@@ -22,6 +24,7 @@ func New(
 	sessions *scs.SessionManager,
 	authHandler *auth.Handler,
 	authService *auth.Service,
+	apiHandlers *api.Handlers,
 ) *Server {
 	return &Server{
 		pool:        pool,
@@ -29,5 +32,6 @@ func New(
 		sessions:    sessions,
 		auth:        authHandler,
 		authService: authService,
+		apiHandlers: apiHandlers,
 	}
 }

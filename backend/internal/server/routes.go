@@ -23,6 +23,7 @@ func (s *Server) Routes(openAPISpecPath string) http.Handler {
 	if openAPISpecPath != "" {
 		r.Get("/docs", serveDocs)
 		r.Get("/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
 			http.ServeFile(w, r, openAPISpecPath)
 		})
 	}
@@ -38,7 +39,7 @@ func (s *Server) Routes(openAPISpecPath string) http.Handler {
 			r.Use(s.requireAuth)
 
 			handler := api.NewStrictHandlerWithOptions(
-				&api.Handlers{},
+				s.apiHandlers,
 				nil,
 				api.StrictHTTPServerOptions{
 					ResponseErrorHandlerFunc: s.handleResponseError,
