@@ -10,6 +10,13 @@ import (
 	"github.com/google/uuid"
 )
 
+type AttendanceEntry struct {
+	ID         uuid.UUID
+	EmployeeID uuid.UUID
+	ClockInAt  time.Time
+	ClockOutAt *time.Time
+}
+
 type Employee struct {
 	ID          uuid.UUID
 	KeycloakSub string
