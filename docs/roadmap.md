@@ -41,10 +41,10 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 
 **Outcome** — Employees can record and review their own working hours through the API.
 
-- [ ] Implement clock-in, clock-out, and current status for the signed-in employee.
-- [ ] Support multiple sessions per day and prevent concurrent open entries.
-- [ ] Implement monthly history and totals using the local clock-in date.
-- [ ] Verify concurrent clock-ins and overnight entries that cross a month boundary.
+- [x] Implement clock-in, clock-out, and current status for the signed-in employee.
+- [x] Support multiple sessions per day and prevent concurrent open entries.
+- [x] Implement monthly history and totals using the local clock-in date.
+- [x] Verify concurrent clock-ins and overnight entries that cross a month boundary.
 
 ### M5 — Employee management and attendance oversight
 

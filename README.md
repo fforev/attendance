@@ -1,7 +1,8 @@
 # Attendance
 
 Attendance is a web app for tracking working hours within one organization.
-Employees can sign in with Keycloak, view their profile, and sign out over HTTPS.
+Employees can sign in with Keycloak, view their profile, clock in and out,
+check their current status, and review monthly working hours.
 The Go API, Keycloak, PostgreSQL, and Caddy run on one VPS.
 A React frontend is planned for [M6](docs/roadmap.md#m6--frontend).
 
@@ -47,6 +48,25 @@ If you change the API port, update both `HTTP_ADDR` and `APP_URL` in `.env`.
 For an existing realm, also update the login and logout redirect URIs on the
 `attendance-api` client in Keycloak.
 
+### Try attendance locally
+
+After signing in, open [Scalar](http://localhost:8080/docs) in the same browser.
+The local `OPENAPI_SPEC_PATH` setting enables the docs and the
+[OpenAPI spec](http://localhost:8080/openapi.yaml).
+
+Under **Attendance**, try these requests in order.
+
+| Request | Expected result |
+|---|---|
+| `POST /api/v1/me/attendance/clock-in` | 201 with a new entry, or 409 if already clocked in |
+| `GET /api/v1/me/attendance/status` | 200 with the open entry |
+| `POST /api/v1/me/attendance/clock-out` | 200 with the completed entry |
+| `GET /api/v1/me/attendance?month=2027-01` | 200 with entries and total seconds for the requested month |
+
+Use the month you clocked in, in `YYYY-MM` format. Each completed entry counts
+in full toward its clock-in month in `Asia/Ho_Chi_Minh`. Open entries appear in
+the history but contribute no time to the total.
+
 ### Health checks
 
 In another terminal, check the HTTP status codes. Both endpoints return empty bodies.
@@ -85,6 +105,7 @@ Run these commands from the repository root.
 | `make vet` | Run Go static analysis |
 | `make lint` | Run golangci-lint |
 | `make test` | Run Go tests |
+| `make test-integration` | Run all Go tests, including integration tests against a temporary PostgreSQL container |
 | `make check` | Run linting and tests |
 | `make infra-up` | Start PostgreSQL and Keycloak and ensure the test account exists |
 | `make infra-down` | Stop both services and preserve their data |
