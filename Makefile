@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := check
 
-.PHONY: setup run fmt vet lint test check
+.PHONY: setup run fmt vet lint test test-integration check
 .PHONY: db-up db-down db-shell db-version
 .PHONY: keycloak-db-setup
 .PHONY: infra-up infra-down
@@ -25,10 +25,13 @@ vet:
 	cd backend && go vet ./...
 
 lint:
-	cd backend && go tool -modfile=golangci-lint.mod golangci-lint run ./...
+	cd backend && go tool -modfile=golangci-lint.mod golangci-lint run --build-tags=integration ./...
 
 test:
 	cd backend && go test ./...
+
+test-integration:
+	cd backend && go test -tags=integration -count=1 ./...
 
 check: lint test
 
