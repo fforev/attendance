@@ -1,18 +1,16 @@
 # MVP architecture
 
-The planned system is a modular monolith. One repository holds the Go backend, React frontend, and deployment configuration. The backend implements the [MVP requirements](requirements.md).
+The Go backend is a modular monolith. The repository also holds the deployment configuration and [API contract](../api/openapi.yaml). The React frontend is planned for M6.
 
 ## Request flow
 
-```text
-React → Chi middleware → HTTP handler → Feature service → sqlc → PostgreSQL
-```
+For `GET /api/v1/me`, Chi runs CSRF protection, loads the session through SCS, and calls `requireAuth`. The middleware loads the current employee and puts it in the request context. The handler maps that employee to the API response without a second query.
 
-- `cmd/api` wires dependencies through constructors at startup.
-- `internal/server` configures routing, authentication middleware, request logging, and recovery.
-- `internal/api` holds shared HTTP handlers. OpenAPI defines the JSON contract under `/api/v1`. oapi-codegen generates the Chi bindings, strict server interface, and API types. Handlers validate input and map results and errors to HTTP responses.
-- `internal/attendance`, `internal/employee`, and `internal/team` own business rules, authorization, and transaction boundaries.
-- Services call sqlc queries in `internal/db` directly through pgx/v5. Goose manages SQL migrations. PostgreSQL constraints enforce invariants such as one open entry per employee.
+- `cmd/api` wires dependencies at startup.
+- `internal/server` registers routes and middleware and handles health checks.
+- `internal/api` implements the JSON endpoints under `/api/v1`. oapi-codegen generates Chi bindings, the strict server interface, and API types.
+- `internal/auth` handles OIDC, session data, and employee lookup. `internal/employee` defines the employee model, roles, and mapping from database rows.
+- `internal/database` opens the pgx pool. Services call sqlc queries in `internal/database/db`. Goose manages migrations in `backend/sql/migrations`.
 
 ## Models
 
@@ -22,10 +20,16 @@ For read-only projections such as monthly summaries, reuse sqlc results when the
 
 ## Identity and access
 
-- `internal/auth` handles login and logout under `/auth`. Go acts as the browser’s backend for frontend and uses the OIDC authorization code flow with PKCE against Keycloak.
-- SCS stores sessions in PostgreSQL. The browser receives a Secure, HttpOnly session cookie. Protect state-changing requests against CSRF.
-- Keycloak owns credentials. The application stores employee profiles, roles, and team relationships. Services check role, ownership, and team scope for each protected operation.
-- Creating an employee provisions a Keycloak account through the Admin API and saves a local profile. These writes cannot share a transaction. Handle partial failures explicitly. Deactivation must revoke application sessions and block sign-in.
+Keycloak owns credentials. The app owns employee profiles and roles. Go handles the [OIDC flow and server-side sessions](decisions/006-server-side-sessions.md) for the browser.
+
+1. `GET /auth/login` stores state, nonce, and the PKCE verifier in the session and redirects to Keycloak.
+2. `GET /auth/callback` checks state, exchanges the code, verifies the ID token and nonce, and [matches the subject to an active employee](decisions/010-keycloak-identity-mapping.md). Go rotates the session token and stores the employee ID and ID token.
+3. Protected requests reload the employee by ID. A missing or inactive employee causes the middleware to destroy the session and return 401.
+4. `POST /auth/logout` destroys the app session. With an ID token, Go redirects to Keycloak for SSO logout. Otherwise it redirects to `/`.
+
+SCS stores sessions in PostgreSQL with a 12-hour lifetime and no idle timeout. The `session` cookie is HttpOnly and SameSite=Lax. Secure defaults to true and is disabled for local HTTP. Go's `http.CrossOriginProtection` runs before session loading.
+
+M5 will add [account provisioning](decisions/011-keycloak-account-provisioning.md), team scope checks, and revocation of all sessions at deactivation, including sessions unused while the account is inactive.
 
 ## Error handling
 
@@ -49,8 +53,8 @@ Skip redundant checks of generated code and trivial mappings. Add regression tes
 
 ## Deployment
 
-Local development runs Go on the host and PostgreSQL through the root `compose.yml`.
+Locally, Go runs on the host. [Docker Compose](../compose.yml) runs Keycloak and PostgreSQL. Keycloak and the app use separate databases on one PostgreSQL instance.
 
-For production, GitHub Actions will test the backend and publish versioned images to GitHub Container Registry. A single VPS will pull the selected image using `deploy/compose.prod.yml`. The first deployment will be manual. See [ADR 009](decisions/009-container-based-deployment.md) for the trade-offs.
+GitHub Actions publishes versioned backend images to GHCR. Deployment to the VPS is [manual](deployment.md) using [production Compose](../deploy/compose.prod.yml). Caddy terminates HTTPS and proxies requests to Go.
 
-Caddy will terminate HTTPS and proxy `/api` and `/auth` to Go. It will serve React on the same origin and expose Keycloak on a separate subdomain. The app and Keycloak will use separate databases on one PostgreSQL instance accessible only over the internal Docker network.
+The M3 deployment will add Keycloak on a separate subdomain. In M6, Caddy will serve React on the same origin as the API.

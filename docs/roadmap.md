@@ -29,12 +29,13 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 
 **Outcome** — An employee can sign in, view their profile, and sign out.
 
-- [ ] Configure Keycloak and OIDC login and logout.
-- [ ] Set up server-side sessions and CSRF protection.
-- [ ] Link a test identity to an employee profile for M4.
-- [ ] Implement the protected current employee endpoint.
-- [ ] Set up sqlc and generate database queries.
-- [ ] Set up OpenAPI and oapi-codegen.
+- [x] Configure Keycloak and OIDC login and logout.
+- [x] Set up server-side sessions and CSRF protection.
+- [x] Link a test identity to an employee profile for M4.
+- [x] Implement the protected current employee endpoint.
+- [x] Set up sqlc and generate database queries.
+- [x] Set up OpenAPI and oapi-codegen.
+- [ ] Deploy authentication to the VPS and verify login, profile access, and logout over HTTPS.
 
 ### M4 — Personal attendance
 
