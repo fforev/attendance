@@ -12,7 +12,6 @@ func newSessionManager(store scs.Store, secure bool) *scs.SessionManager {
 	sm.Store = store
 
 	sm.Lifetime = 12 * time.Hour
-	sm.IdleTimeout = 2 * time.Hour
 
 	sm.Cookie.Name = "session"
 	sm.Cookie.HttpOnly = true
