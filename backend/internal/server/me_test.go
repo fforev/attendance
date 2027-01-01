@@ -60,7 +60,7 @@ func TestMeSessionLifecycle(t *testing.T) {
 		sm,
 		auth.NewHandler(nil, sm, service),
 		service,
-	).Routes()
+	).Routes("")
 
 	getMe := func(token string, wantStatus int) *httptest.ResponseRecorder {
 		t.Helper()

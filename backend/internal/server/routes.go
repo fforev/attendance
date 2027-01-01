@@ -7,7 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func (s *Server) Routes() http.Handler {
+func (s *Server) Routes(openAPISpecPath string) http.Handler {
 	r := chi.NewRouter()
 
 	csrf := http.NewCrossOriginProtection()
@@ -19,6 +19,13 @@ func (s *Server) Routes() http.Handler {
 
 	r.Get("/health", s.health)
 	r.Get("/ready", s.ready)
+
+	if openAPISpecPath != "" {
+		r.Get("/docs", serveDocs)
+		r.Get("/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFile(w, r, openAPISpecPath)
+		})
+	}
 
 	r.Group(func(r chi.Router) {
 		r.Use(s.sessions.LoadAndSave)

@@ -17,6 +17,7 @@ type Config struct {
 	OIDCIssuer       string     `env:"OIDC_ISSUER,notEmpty"`
 	OIDCClientID     string     `env:"OIDC_CLIENT_ID,notEmpty"`
 	OIDCClientSecret string     `env:"OIDC_CLIENT_SECRET,notEmpty"`
+	OpenAPISpecPath  string     `env:"OPENAPI_SPEC_PATH"`
 }
 
 func Load() (Config, error) {

@@ -50,7 +50,7 @@ func TestLogout(t *testing.T) {
 				sm,
 				auth.NewHandler(client, sm, nil),
 				nil,
-			).Routes()
+			).Routes("")
 
 			req := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
 			req.Header.Set("Sec-Fetch-Site", tt.fetchSite)
