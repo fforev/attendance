@@ -7,6 +7,14 @@ import (
 	"github.com/fforev/attendance/backend/internal/api"
 )
 
+func (s *Server) handleRequestError(
+	w http.ResponseWriter,
+	_ *http.Request,
+	_ error,
+) {
+	s.writeError(w, http.StatusBadRequest, "invalid_request", "Invalid request.")
+}
+
 func (s *Server) handleResponseError(w http.ResponseWriter, r *http.Request, err error) {
 	s.logger.ErrorContext(r.Context(), "handle API response", "error", err)
 	s.internalError(w)

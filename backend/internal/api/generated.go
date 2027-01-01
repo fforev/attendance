@@ -6,6 +6,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -64,6 +65,19 @@ type Error struct {
 	Message string `json:"message"`
 }
 
+// MonthlyAttendance defines model for MonthlyAttendance.
+type MonthlyAttendance struct {
+	Entries []AttendanceEntry `json:"entries"`
+
+	// Month Example: 2027-01
+	Month string `json:"month"`
+
+	// TotalSeconds Total duration of completed entries in seconds
+	//
+	// Example: 28800
+	TotalSeconds int64 `json:"total_seconds"`
+}
+
 // Role defines model for Role.
 type Role string
 
@@ -73,11 +87,19 @@ type InternalError = Error
 // Unauthenticated defines model for Unauthenticated.
 type Unauthenticated = Error
 
+// GetMonthlyAttendanceParams defines parameters for GetMonthlyAttendance.
+type GetMonthlyAttendanceParams struct {
+	Month string `form:"month" json:"month"`
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetMe Get the current employee
 	// (GET /api/v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// GetMonthlyAttendance Get monthly attendance history
+	// (GET /api/v1/me/attendance)
+	GetMonthlyAttendance(w http.ResponseWriter, r *http.Request, params GetMonthlyAttendanceParams)
 	// ClockIn Clock in
 	// (POST /api/v1/me/attendance/clock-in)
 	ClockIn(w http.ResponseWriter, r *http.Request)
@@ -95,6 +117,12 @@ type Unimplemented struct{}
 // GetMe Get the current employee
 // (GET /api/v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMonthlyAttendance Get monthly attendance history
+// (GET /api/v1/me/attendance)
+func (_ Unimplemented) GetMonthlyAttendance(w http.ResponseWriter, r *http.Request, params GetMonthlyAttendanceParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -130,6 +158,39 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMonthlyAttendance operation middleware
+func (siw *ServerInterfaceWrapper) GetMonthlyAttendance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMonthlyAttendanceParams
+
+	// ------------- Required query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMonthlyAttendance(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -307,6 +368,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/v1/me/attendance/status", wrapper.GetAttendanceStatus)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/me/attendance", wrapper.GetMonthlyAttendance)
+	})
 
 	return r
 }
@@ -353,6 +417,70 @@ func (response GetMe401JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 type GetMe500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonthlyAttendanceRequestObject struct {
+	Params GetMonthlyAttendanceParams
+}
+
+type GetMonthlyAttendanceResponseObject interface {
+	VisitGetMonthlyAttendanceResponse(w http.ResponseWriter) error
+}
+
+type GetMonthlyAttendance200JSONResponse MonthlyAttendance
+
+func (response GetMonthlyAttendance200JSONResponse) VisitGetMonthlyAttendanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonthlyAttendance400JSONResponse Error
+
+func (response GetMonthlyAttendance400JSONResponse) VisitGetMonthlyAttendanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonthlyAttendance401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetMonthlyAttendance401JSONResponse) VisitGetMonthlyAttendanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonthlyAttendance500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMonthlyAttendance500JSONResponse) VisitGetMonthlyAttendanceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorJSONResponse); err != nil {
@@ -544,6 +672,9 @@ type StrictServerInterface interface {
 	// GetMe Get the current employee
 	// (GET /api/v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetMonthlyAttendance Get monthly attendance history
+	// (GET /api/v1/me/attendance)
+	GetMonthlyAttendance(ctx context.Context, request GetMonthlyAttendanceRequestObject) (GetMonthlyAttendanceResponseObject, error)
 	// ClockIn Clock in
 	// (POST /api/v1/me/attendance/clock-in)
 	ClockIn(ctx context.Context, request ClockInRequestObject) (ClockInResponseObject, error)
@@ -614,6 +745,32 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMonthlyAttendance operation middleware
+func (sh *strictHandler) GetMonthlyAttendance(w http.ResponseWriter, r *http.Request, params GetMonthlyAttendanceParams) {
+	var request GetMonthlyAttendanceRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMonthlyAttendance(ctx, request.(GetMonthlyAttendanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMonthlyAttendance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMonthlyAttendanceResponseObject); ok {
+		if err := validResponse.VisitGetMonthlyAttendanceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

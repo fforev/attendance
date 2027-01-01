@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -68,4 +69,44 @@ func (q *Queries) GetOpenAttendanceEntry(ctx context.Context, employeeID uuid.UU
 		&i.ClockOutAt,
 	)
 	return i, err
+}
+
+const listAttendanceEntries = `-- name: ListAttendanceEntries :many
+SELECT id, employee_id, clock_in_at, clock_out_at
+FROM attendance_entries
+WHERE employee_id = $1
+  AND clock_in_at >= $2
+  AND clock_in_at < $3
+ORDER BY clock_in_at DESC, id DESC
+`
+
+type ListAttendanceEntriesParams struct {
+	EmployeeID uuid.UUID
+	StartAt    time.Time
+	EndAt      time.Time
+}
+
+func (q *Queries) ListAttendanceEntries(ctx context.Context, arg ListAttendanceEntriesParams) ([]AttendanceEntry, error) {
+	rows, err := q.db.Query(ctx, listAttendanceEntries, arg.EmployeeID, arg.StartAt, arg.EndAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AttendanceEntry
+	for rows.Next() {
+		var i AttendanceEntry
+		if err := rows.Scan(
+			&i.ID,
+			&i.EmployeeID,
+			&i.ClockInAt,
+			&i.ClockOutAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

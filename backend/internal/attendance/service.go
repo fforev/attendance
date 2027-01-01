@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -20,6 +21,10 @@ type queries interface {
 	ClockIn(ctx context.Context, employeeID uuid.UUID) (db.AttendanceEntry, error)
 	ClockOut(ctx context.Context, employeeID uuid.UUID) (db.AttendanceEntry, error)
 	GetOpenAttendanceEntry(ctx context.Context, employeeID uuid.UUID) (db.AttendanceEntry, error)
+	ListAttendanceEntries(
+		ctx context.Context,
+		arg db.ListAttendanceEntriesParams,
+	) ([]db.AttendanceEntry, error)
 }
 
 type Service struct {
@@ -65,4 +70,42 @@ func (s *Service) CurrentEntry(ctx context.Context, employeeID uuid.UUID) (*Entr
 
 	entry := entryFromDB(row)
 	return &entry, nil
+}
+
+func (s *Service) MonthlyHistory(
+	ctx context.Context,
+	employeeID uuid.UUID,
+	month string,
+) (MonthlyHistory, error) {
+	start, end, err := monthRange(month)
+	if err != nil {
+		return MonthlyHistory{}, err
+	}
+
+	rows, err := s.queries.ListAttendanceEntries(ctx, db.ListAttendanceEntriesParams{
+		EmployeeID: employeeID,
+		StartAt:    start,
+		EndAt:      end,
+	})
+	if err != nil {
+		return MonthlyHistory{}, fmt.Errorf("list attendance entries: %w", err)
+	}
+
+	entries := make([]Entry, 0, len(rows))
+	var total time.Duration
+
+	for _, row := range rows {
+		entry := entryFromDB(row)
+		entries = append(entries, entry)
+
+		if entry.ClockOutAt != nil {
+			total += entry.ClockOutAt.Sub(entry.ClockInAt)
+		}
+	}
+
+	return MonthlyHistory{
+		Month:        month,
+		TotalSeconds: int64(total / time.Second),
+		Entries:      entries,
+	}, nil
 }

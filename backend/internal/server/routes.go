@@ -42,11 +42,15 @@ func (s *Server) Routes(openAPISpecPath string) http.Handler {
 				s.apiHandlers,
 				nil,
 				api.StrictHTTPServerOptions{
+					RequestErrorHandlerFunc:  s.handleRequestError,
 					ResponseErrorHandlerFunc: s.handleResponseError,
 				},
 			)
 
-			api.HandlerFromMux(handler, r)
+			api.HandlerWithOptions(handler, api.ChiServerOptions{
+				BaseRouter:       r,
+				ErrorHandlerFunc: s.handleRequestError,
+			})
 		})
 	})
 

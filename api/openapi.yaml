@@ -94,6 +94,40 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /api/v1/me/attendance:
+    get:
+      tags: [Attendance]
+      operationId: getMonthlyAttendance
+      summary: Get monthly attendance history
+      description: |
+        Entries are grouped by clock-in time in Asia/Ho_Chi_Minh
+        and ordered newest first.
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+            example: "2027-01"
+      responses:
+        "200":
+          description: Monthly attendance history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyAttendance"
+        "400":
+          description: Missing or invalid month
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
 components:
   securitySchemes:
     sessionAuth:
@@ -158,6 +192,27 @@ components:
             - type: object
               nullable: true
               enum: [null]
+
+    MonthlyAttendance:
+      type: object
+      required:
+        - month
+        - total_seconds
+        - entries
+      properties:
+        month:
+          type: string
+          example: "2027-01"
+        total_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total duration of completed entries in seconds
+          example: 28800
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceEntry"
 
     Role:
       type: string

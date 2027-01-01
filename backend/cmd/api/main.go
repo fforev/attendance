@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/alexedwards/scs/pgxstore"
 	"github.com/fforev/attendance/backend/internal/api"

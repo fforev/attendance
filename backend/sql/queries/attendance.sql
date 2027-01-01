@@ -17,3 +17,11 @@ SELECT *
 FROM attendance_entries
 WHERE employee_id = $1
   AND clock_out_at IS NULL;
+
+-- name: ListAttendanceEntries :many
+SELECT *
+FROM attendance_entries
+WHERE employee_id = sqlc.arg(employee_id)
+  AND clock_in_at >= sqlc.arg(start_at)
+  AND clock_in_at < sqlc.arg(end_at)
+ORDER BY clock_in_at DESC, id DESC;

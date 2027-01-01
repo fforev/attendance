@@ -118,6 +118,56 @@ func TestAttendance(t *testing.T) {
 			return err
 		}, attendance.ErrNotClockedIn)
 	})
+
+	t.Run("monthly history", func(t *testing.T) {
+		ctx := t.Context()
+		employeeID := createEmployee(t, pool)
+		otherID := createEmployee(t, pool)
+
+		_, err := pool.Exec(ctx, `
+		INSERT INTO attendance_entries (
+			employee_id, clock_in_at, clock_out_at
+		)
+		VALUES
+			($1, '2027-01-01 00:00+07', '2027-01-01 08:00+07'),
+			($1, '2027-01-31 22:00+07', '2027-02-01 00:00+07'),
+			($1, '2027-02-01 00:00+07', NULL),
+			($2, '2027-01-15 08:00+07', '2027-01-15 16:00+07')
+	`, employeeID, otherID)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		january, err := service.MonthlyHistory(ctx, employeeID, "2027-01")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(january.Entries) != 2 {
+			t.Fatalf("got %d entries, want 2", len(january.Entries))
+		}
+
+		if january.TotalSeconds != 10*3600 {
+			t.Fatalf("got %d seconds, want 36000", january.TotalSeconds)
+		}
+
+		if !january.Entries[0].ClockInAt.After(january.Entries[1].ClockInAt) {
+			t.Fatal("expected newest entry first")
+		}
+
+		february, err := service.MonthlyHistory(ctx, employeeID, "2027-02")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(february.Entries) != 1 || february.Entries[0].ClockOutAt != nil {
+			t.Fatal("expected one open entry")
+		}
+
+		if february.TotalSeconds != 0 {
+			t.Fatalf("got %d seconds, want 0", february.TotalSeconds)
+		}
+	})
 }
 
 func createEmployee(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
