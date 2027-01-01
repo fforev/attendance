@@ -24,8 +24,11 @@ jobs:
             backend/go.sum
             backend/golangci-lint.sum
 
-      - name: Run checks
-        run: make check
+      - name: Run lint
+        run: make lint
+
+      - name: Run tests
+        run: make test-integration
 
       - name: Build Docker image
         if: github.event_name == 'pull_request'
