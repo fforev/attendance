@@ -28,6 +28,26 @@ services:
       start_period: 10s
     mem_limit: 768m
 
+  migrate:
+    logging: *default-logging
+    image: ghcr.io/fforev/attendance:${IMAGE_TAG:?required}
+    profiles: ["tools"]
+    entrypoint: ["/goose"]
+    command: ["status"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: "postgres://attendance_migrator:${DB_MIGRATOR_PASSWORD:?required}@postgres:5432/attendance?sslmode=disable"
+      GOOSE_MIGRATION_DIR: /migrations
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+
   backend:
     logging: *default-logging
     image: ghcr.io/fforev/attendance:${IMAGE_TAG:?required}
