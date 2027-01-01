@@ -1,7 +1,8 @@
 # Attendance
 
 Attendance is a web app for tracking working hours within one organization.
-The Go API and PostgreSQL run on a VPS. Caddy serves the API over HTTPS.
+Employees can sign in with Keycloak, view their profile, and sign out over HTTPS.
+The Go API, Keycloak, PostgreSQL, and Caddy run on one VPS.
 A React frontend is planned for [M6](docs/roadmap.md#m6--frontend).
 
 ## Getting started
@@ -66,7 +67,10 @@ GitHub Actions publishes a backend image to GHCR after checks pass on `main`.
 Deployment is manual. See the [deployment guide](docs/deployment.md) for setup,
 updates, and rollback.
 
-Check the live API with `curl -i https://attendance.tixloom.xyz/ready`.
+Check [API readiness](https://attendance.tixloom.xyz/ready) or open the
+[production login page](https://attendance.tixloom.xyz/auth/login) with a provisioned
+account. The [profile endpoint](https://attendance.tixloom.xyz/api/v1/me) returns
+401 until you sign in.
 
 ## Development commands
 

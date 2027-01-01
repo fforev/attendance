@@ -35,7 +35,7 @@ Track progress against the [MVP requirements](requirements.md). Apply [risk-base
 - [x] Implement the protected current employee endpoint.
 - [x] Set up sqlc and generate database queries.
 - [x] Set up OpenAPI and oapi-codegen.
-- [ ] Deploy authentication to the VPS and verify login, profile access, and logout over HTTPS.
+- [x] Deploy authentication to the VPS and verify login, profile access, and logout over HTTPS.
 
 ### M4 — Personal attendance
 

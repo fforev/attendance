@@ -55,6 +55,11 @@ Skip redundant checks of generated code and trivial mappings. Add regression tes
 
 Locally, Go runs on the host. [Docker Compose](../compose.yml) runs Keycloak and PostgreSQL. Keycloak and the app use separate databases on one PostgreSQL instance.
 
-GitHub Actions publishes versioned backend images to GHCR. Deployment to the VPS is [manual](deployment.md) using [production Compose](../deploy/compose.prod.yml). Caddy terminates HTTPS and proxies requests to Go.
+GitHub Actions publishes images tagged with the commit SHA to GHCR. The [VPS runbook](deployment.md) uses [production Compose](../deploy/compose.prod.yml) to run Goose and the API from the same image with separate database roles. Keycloak uses its own database and role on the same PostgreSQL instance.
 
-The M3 deployment will add Keycloak on a separate subdomain. In M6, Caddy will serve React on the same origin as the API.
+Only [Caddy](../deploy/Caddyfile) publishes ports on the VPS. It terminates HTTPS for both domains.
+
+- `attendance.tixloom.xyz` routes to Go. React will share this origin in M6.
+- `auth.tixloom.xyz` forwards only `/realms/attendance/*` and `/resources/*` to Keycloak. Operators use `kcadm.sh` inside the container over SSH.
+
+The API discovers the OIDC provider at startup. A Docker network alias resolves the public issuer hostname to Caddy inside Compose, so the API and browser use the same HTTPS issuer. Caddy starts independently of the API.
